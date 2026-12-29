@@ -129,6 +129,16 @@ design, not a claim that a Databricks cluster or a Delta table was deployed.
 The optional SQL example illustrates version-gated Delta MERGE on already
 validated input and is **not executed**.
 
+## Azure SQL + Static Web Apps cloud port
+
+See [cloud deployment runbook](cloud/README.md). A distinct T-SQL Bronze/Silver/
+Gold implementation ingests the existing synthetic data and compares actual
+Azure SQL results with the portable reference. Guards refuse a database unless
+the Free offer and AutoPause are verified and refuse static hosting unless its
+exact resource has Free SKU. The public site is a static, reconciled snapshot
+(no SQL connection from the browser). Local cloud-code tests passed; actual
+Azure execution and publication are not claimed until a verified smoke run.
+
 ## Quality and observability
 
 | Contract check | Behavior |

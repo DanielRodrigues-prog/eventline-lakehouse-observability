@@ -7,3 +7,12 @@ dist/
 workspace/
 .coverage
 .pytest_cache/
+
+# Never commit credentials, generated deployment receipts or private exports.
+.env
+.env.*
+.azure/
+.swa/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
