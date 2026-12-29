@@ -9,7 +9,7 @@ business totals, all mart rows and per-batch disposition metrics against a new
 run of the tested SQLite reference. Only a reconciled cloud result can produce
 the public dashboard and release receipt.
 
-**Verification state:** local unit tests cover cloud code and fail-closed safeguards. Separately, a bounded real [Portal Azure SQL smoke](../docs/azure_live_smoke.md) verified the T-SQL and exact result parity; the original 100-line CLI/ODBC path and hosted Static Web Apps are separately gated. Do not claim either path or hosted deployment until its own live evidence exists.
+**Verification state:** local unit tests cover cloud code and fail-closed safeguards. Separately, a bounded real [Portal Azure SQL smoke](../docs/azure_live_smoke.md) verified the T-SQL and exact result parity; the original 100-line CLI/ODBC path remains separate. Static Web Apps was unavailable due regional policy; a dedicated App Service Windows Free (F1) plan hosted the validated static export via Kudu in Chile Central. See [hosting and exact HTML evidence](../docs/azure_live_smoke.md#hosted-snapshot-pass-on-azure-app-service-free-f1).
 
 ## Cost constraints: stop instead of paying
 
@@ -225,3 +225,7 @@ set-based ingestion, scale tests, permissions separation, immutable source
 storage, explicit data retention and reviewed operational workflows. No claim
 of running Databricks, Spark, Fabric, Event Hubs, or an enterprise Azure
 deployment is made.
+
+## Approved alternative: Azure App Service Free F1
+
+Only when a region is authorized and actual F1 availability is verified: one dedicated Windows plan and one code Web App, no paid addons or database connection. Basic publishing authentication, continuous deployment, Application Insights, Defender and VNet integration are disabled. The hosted asset is the server-side validated static aggregate HTML, not a backend. Verify its SHA-256 against the actual Azure receipt before copying it into the new site via Kudu/Entra and verify public HTTPS afterward. Do not modify old apps, bypass policy, use paid plans or publish secrets. See the [observed release evidence](../docs/azure_live_smoke.md).

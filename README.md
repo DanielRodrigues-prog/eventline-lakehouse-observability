@@ -2,14 +2,15 @@
 
 > Reliable order-line CDC, from immutable deliveries to reconciled BI marts.
 
-**Python • SQL • SQLite • CDC • Medallion architecture • Data quality • Lineage • CI**
+**Python • SQL • Azure SQL • App Service • SQLite • CDC • Medallion architecture • Data quality • Lineage • CI**
   
 A local-first **data engineering portfolio lab**. Synthetic Brazilian retail
 events arrive at least once, out of order, and occasionally malformed. The
 pipeline makes those failures visible and produces consistent business facts
 without paid services, API keys or company data.
 
-[Dashboard preview (download and open locally)](docs/index.html) ·
+**[Live Azure dashboard](https://eventline-portfolio-web-hbe7cahtdycvhuap.chilecentral-01.azurewebsites.net/)** · [Verified live cloud evidence](docs/azure_live_smoke.md) ·
+[Dashboard preview (larger local reference)](docs/index.html) ·
 [Português](docs/pt-br.md) · [Data dictionary](docs/data_dictionary.md) ·
 [Databricks migration design](docs/databricks_port.md)
 
@@ -188,7 +189,7 @@ Gold implementation ingests the existing synthetic data and compares actual
 Azure SQL results with the portable reference. Guards refuse a database unless
 the Free offer and AutoPause are verified and refuse static hosting unless its
 exact resource has Free SKU. The public site is a static, reconciled snapshot
-(no SQL connection from the browser). A bounded real Portal Azure SQL run reconciled exactly. The original CLI/ODBC path and hosted HTTPS remain separate verification gates.
+(no SQL connection from the browser). A bounded real Portal Azure SQL run reconciled exactly. The hosted HTTPS snapshot is live on Azure App Service Free (F1), independent of SQL authentication. The original CLI/ODBC path remains a separate verification gate.
 
 ## Quality and observability
 
@@ -270,6 +271,7 @@ deployment.
 - [Independent QA follow-up on local workflows](docs/qa_release_followup.md)
 - [Release manager risk register and go/no-go gates](docs/release_management.md)
 - [v0.3 release manager checkpoint](docs/release_manager_v03.md)
+- [Release manager acceptance of live Azure demo](docs/release_manager_azure_demo.md)
 - [PO acceptance for local batch preview](docs/p1_acceptance_note.md)
 
 These documents distinguish shipped capabilities from proposed backlog; the product-ready decision depends on verified acceptance and deployment evidence.
