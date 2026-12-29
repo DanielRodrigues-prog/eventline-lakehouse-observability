@@ -23,6 +23,9 @@ jobs:
         with:
           node-version: "22"
       - run: DASHBOARD_PATH=workspace/report/dashboard.html node --test tests/dashboard.test.cjs
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/browser_e2e.cjs
       - uses: actions/upload-artifact@v4
         with:
           name: demo-dashboard-python-${{ matrix.python-version }}
