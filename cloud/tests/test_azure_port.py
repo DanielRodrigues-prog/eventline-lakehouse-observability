@@ -84,13 +84,13 @@ class TestAzurePort(unittest.TestCase):
             list(stage_rows(b"x\n"*2501))
 
     def test_sql_batches_are_separated_and_no_provisioning(self):
-        files=list((ROOT/"sql").glob("*.sql"))
+        files=sorted((ROOT/"sql").glob("*.sql"))
         self.assertEqual(len(files),3)
         source="\n".join(p.read_text() for p in files)
         self.assertNotRegex(source.upper(),r"\bCREATE\s+DATABASE\b")
         self.assertIn("sp_getapplock",source)
         self.assertIn("ROLLBACK",source)
-        self.assertTrue(any(x.startswith("CREATE OR ALTER VIEW") for x in sql_batches(files[0].read_text())))
+        self.assertTrue(any(x.startswith("CREATE OR ALTER VIEW") for x in sql_batches((ROOT/"sql"/"01_schema.sql").read_text())))
 
     def test_compare_reference_detects_data_drift(self):
         d={"counts":{"current_lines":1},"totals":{"booked_revenue_cents":100},
