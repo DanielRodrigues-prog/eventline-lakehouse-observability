@@ -1,0 +1,10 @@
+{
+  "backend": "Azure SQL Database",
+  "reconciliation": true,
+  "matches_local_reference": true,
+  "synthetic": true,
+  "sha256": "3e63bb72e10f84ed34794784e129ab7ad3f75c9d097f9c1e803fa6be43f6d35b",
+  "actual_export_sha256": "0e77dd48124dc50723a397b71e06966b8a4d82328fc9e7aaf7fcb399ce138123",
+  "actual_json_sha256": "c3f68e06ce8eecc338bd39c4c4b024b8055172dc9b99355902c0703abb016cf4",
+  "source": "Manually confirmed live Portal 04 PASS and exact 05 aggregate export"
+}

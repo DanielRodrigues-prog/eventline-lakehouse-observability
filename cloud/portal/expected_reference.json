@@ -1,0 +1,128 @@
+{
+  "fixture": {
+    "lines": 20,
+    "seed": 42,
+    "batch_count": 4
+  },
+  "counts": {
+    "bronze_deliveries": 57,
+    "silver_versions": 54,
+    "quarantined": 2,
+    "current_lines": 20,
+    "mart_groups": 13,
+    "committed_batches": 4,
+    "duplicates": 1,
+    "stale": 1
+  },
+  "totals": {
+    "distinct_orders": 13,
+    "booked_revenue_cents": 2908782,
+    "delivered_lines": 13,
+    "cancelled_lines": 1
+  },
+  "quality_reasons": {
+    "invalid_json": 1,
+    "missing:channel": 1,
+    "missing:customer_id": 1,
+    "missing:discount_cents": 1,
+    "missing:event_time": 1,
+    "missing:line_id": 1,
+    "missing:order_created_at": 1,
+    "missing:order_id": 1,
+    "missing:product_id": 1,
+    "missing:quantity": 1,
+    "missing:region": 1,
+    "missing:source_version": 1,
+    "missing:status": 1,
+    "missing:unit_price_cents": 1
+  },
+  "replays_skipped": 4,
+  "initial_runs": [
+    {
+      "batch_name": "01_initial.jsonl",
+      "sha256": "2dc5f1079218d9503f77b630ceea80e1cb7fac209bafc68862824d03cbbdaa99",
+      "status": "ok",
+      "read_rows": 20,
+      "inserted_versions": 20,
+      "updated_lines": 20,
+      "exact_duplicates": 0,
+      "semantic_duplicates": 0,
+      "stale_versions": 0,
+      "late_arrivals": 0,
+      "quarantined": 0,
+      "mart_groups_rebuilt": 13
+    },
+    {
+      "batch_name": "02_updates.jsonl",
+      "sha256": "4b222c82882f035f2cf4300d0e9e811a80b0dfe4337c7decc108ce13892a5096",
+      "status": "ok",
+      "read_rows": 17,
+      "inserted_versions": 17,
+      "updated_lines": 17,
+      "exact_duplicates": 0,
+      "semantic_duplicates": 0,
+      "stale_versions": 0,
+      "late_arrivals": 16,
+      "quarantined": 0,
+      "mart_groups_rebuilt": 12
+    },
+    {
+      "batch_name": "03_late_and_retry.jsonl",
+      "sha256": "54e58251594a92ab9b95757732a0b8329ecd512fecbc530222a8da6a9194b0f8",
+      "status": "ok",
+      "read_rows": 18,
+      "inserted_versions": 17,
+      "updated_lines": 16,
+      "exact_duplicates": 1,
+      "semantic_duplicates": 0,
+      "stale_versions": 1,
+      "late_arrivals": 17,
+      "quarantined": 0,
+      "mart_groups_rebuilt": 11
+    },
+    {
+      "batch_name": "04_corrections_and_faults.jsonl",
+      "sha256": "6516c3d346a621eb15cc0b8dab26fde3690e92de4c08cdbb1b6d35519640dfe5",
+      "status": "warning",
+      "read_rows": 2,
+      "inserted_versions": 0,
+      "updated_lines": 0,
+      "exact_duplicates": 0,
+      "semantic_duplicates": 0,
+      "stale_versions": 0,
+      "late_arrivals": 0,
+      "quarantined": 2,
+      "mart_groups_rebuilt": 0
+    }
+  ],
+  "reconciliation": {
+    "passed": true,
+    "issues": []
+  },
+  "source_files": [
+    {
+      "name": "01_initial.jsonl",
+      "sha256": "2dc5f1079218d9503f77b630ceea80e1cb7fac209bafc68862824d03cbbdaa99",
+      "bytes": 6989,
+      "rows": 20
+    },
+    {
+      "name": "02_updates.jsonl",
+      "sha256": "4b222c82882f035f2cf4300d0e9e811a80b0dfe4337c7decc108ce13892a5096",
+      "bytes": 5915,
+      "rows": 17
+    },
+    {
+      "name": "03_late_and_retry.jsonl",
+      "sha256": "54e58251594a92ab9b95757732a0b8329ecd512fecbc530222a8da6a9194b0f8",
+      "bytes": 6331,
+      "rows": 18
+    },
+    {
+      "name": "04_corrections_and_faults.jsonl",
+      "sha256": "6516c3d346a621eb15cc0b8dab26fde3690e92de4c08cdbb1b6d35519640dfe5",
+      "bytes": 54,
+      "rows": 2
+    }
+  ]
+}

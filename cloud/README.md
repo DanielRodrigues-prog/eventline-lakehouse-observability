@@ -9,10 +9,7 @@ business totals, all mart rows and per-batch disposition metrics against a new
 run of the tested SQLite reference. Only a reconciled cloud result can produce
 the public dashboard and release receipt.
 
-**Verification state:** cloud code and fail-closed configuration safeguards have
-local unit tests. Azure account eligibility, provisioning, T-SQL execution and
-Static Web Apps release **are not verified by these local tests**. Do not claim
-an Azure deployment until each cloud step succeeds and its live result is checked.
+**Verification state:** local unit tests cover cloud code and fail-closed safeguards. Separately, a bounded real [Portal Azure SQL smoke](../docs/azure_live_smoke.md) verified the T-SQL and exact result parity; the original 100-line CLI/ODBC path and hosted Static Web Apps are separately gated. Do not claim either path or hosted deployment until its own live evidence exists.
 
 ## Cost constraints: stop instead of paying
 

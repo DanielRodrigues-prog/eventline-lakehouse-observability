@@ -45,7 +45,8 @@ IF OBJECT_ID('silver.version_history','U') IS NULL CREATE TABLE silver.version_h
  event_time char(20) NOT NULL,order_created_at char(20) NOT NULL,
  channel varchar(15) NOT NULL,region varchar(2) NOT NULL,status varchar(12) NOT NULL,
  quantity int NOT NULL CHECK(quantity>0),unit_price_cents bigint NOT NULL CHECK(unit_price_cents>0),
- discount_cents bigint NOT NULL CHECK(discount_cents>=0 AND discount_cents<=quantity*unit_price_cents),
+ discount_cents bigint NOT NULL,
+ CONSTRAINT CK_version_history_discount CHECK(discount_cents>=0 AND discount_cents<=quantity*unit_price_cents),
  PRIMARY KEY(line_id,source_version)
 );
 IF OBJECT_ID('silver.current_version','U') IS NULL CREATE TABLE silver.current_version(

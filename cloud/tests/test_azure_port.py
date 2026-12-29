@@ -92,6 +92,14 @@ class TestAzurePort(unittest.TestCase):
         self.assertIn("ROLLBACK",source)
         self.assertTrue(any(x.startswith("CREATE OR ALTER VIEW") for x in sql_batches((ROOT/"sql"/"01_schema.sql").read_text())))
 
+    def test_sql_discount_cross_column_check_is_table_constraint(self):
+        # SQL Server rejects cross-column references from column-level CHECK.
+        # Guard the shape independently of SQLite/mock execution; Azure portal
+        # smoke remains authoritative for actual T-SQL compilation.
+        s=(ROOT/"sql"/"01_schema.sql").read_text()
+        self.assertRegex(s,r"discount_cents bigint NOT NULL,\s*CONSTRAINT CK_version_history_discount CHECK\(discount_cents>=0 AND discount_cents<=quantity\*unit_price_cents\)")
+        self.assertNotRegex(s,r"discount_cents bigint NOT NULL CHECK\([^\n]*quantity")
+ 
     def test_compare_reference_detects_data_drift(self):
         d={"counts":{"current_lines":1},"totals":{"booked_revenue_cents":100},
            "mart":[{"date_key":"2026-01-01","channel":"web","region":"SE","line_count":1}],"runs":[]}

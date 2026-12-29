@@ -183,13 +183,12 @@ validated input and is **not executed**.
 
 ## Azure SQL + Static Web Apps cloud port
 
-See [cloud deployment runbook](cloud/README.md). A distinct T-SQL Bronze/Silver/
+See [cloud deployment runbook](cloud/README.md) and [verified real Azure SQL smoke](docs/azure_live_smoke.md). A distinct T-SQL Bronze/Silver/
 Gold implementation ingests the existing synthetic data and compares actual
 Azure SQL results with the portable reference. Guards refuse a database unless
 the Free offer and AutoPause are verified and refuse static hosting unless its
 exact resource has Free SKU. The public site is a static, reconciled snapshot
-(no SQL connection from the browser). Local cloud-code tests passed; actual
-Azure execution and publication are not claimed until a verified smoke run.
+(no SQL connection from the browser). A bounded real Portal Azure SQL run reconciled exactly. The original CLI/ODBC path and hosted HTTPS remain separate verification gates.
 
 ## Quality and observability
 
