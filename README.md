@@ -114,6 +114,59 @@ A content replay is skipped rather than counted as fresh quality traffic. An
 unexpected ingestion exception rolls back the affected batch and records a
 failed audit entry.
 
+### Preview a batch before applying (local dry-run)
+
+Preview one pending, nonempty JSONL file against the committed state of an
+existing SQLite warehouse. Example using **only synthetic inputs** and fresh
+directories (macOS/Linux):
+
+```sh
+lakehouse generate --output preview-demo/generated --lines 200 --seed 42
+mkdir preview-demo/initial preview-demo/pending
+cp preview-demo/generated/01_initial.jsonl preview-demo/initial/
+lakehouse ingest --incoming preview-demo/initial --db preview-demo/warehouse.sqlite
+lakehouse preview --db preview-demo/warehouse.sqlite --batch preview-demo/generated/02_updates.jsonl
+# Optional: apply just the inspected file by explicitly placing it in a fresh pending directory.
+cp preview-demo/generated/02_updates.jsonl preview-demo/pending/
+lakehouse ingest --incoming preview-demo/pending --db preview-demo/warehouse.sqlite
+lakehouse verify --db preview-demo/warehouse.sqlite
+```
+
+Preview runs the **same** ingestion transaction and reconciliation code on a
+private in-memory SQLite backup of the source's consistent, read-only
+snapshot. It returns projected exact and semantic duplicates, stale/late
+versions, quarantined rows, impacted current lines and mart groups, quality
+status, aggregate contract reasons, input size/count/SHA-256 and before/after
+counts. An exact replay reports `skipped` and zero projected processing
+metrics; no new audit row is added to the real warehouse. Reason totals count
+affected rows per safe code; several distinct codes can apply to a row.
+Unknown field names are intentionally grouped into `unknown_field` rather
+than echoed. No raw payload, event identifier, filename, credential or source
+record is included in the JSON output.
+
+- Fixed safety limits: a regular, nonempty `.jsonl` file up to **8 MiB and
+  5,000 physical rows**, and a warehouse snapshot up to **128 MiB**. Missing,
+  special, oversized or non-warehouse inputs fail without creating anything.
+- `--quality-budget` defaults to 0.02. Warning projections exit 0 by default,
+  or 2 with `--strict`. Input/reconciliation errors exit 1. Preview never
+  applies, even when the projected quality status is `ok`.
+- The source connection uses SQLite's read-only mode and online backup; SQLite
+  may maintain its ordinary WAL/SHM lock bookkeeping, but no source row,
+  database content or pipeline audit is written by preview. No persistent copy
+  of the warehouse is created. The clone is discarded, including on failure.
+- Preview is a point-in-time projection, not an authorization or reservation:
+  changed input bytes or intervening warehouse writes can change the eventual
+  outcome. Compare input hashes and re-preview if the warehouse or batch
+  changed. The existing `ingest` command is the explicit, separate apply step.
+- This is a local CLI; the publicly downloadable static dashboard does not
+  offer an upload endpoint or run preview on a server.
+
+Regression coverage: projection compared against actual ingest, source
+database/WAL bytes and table/audit preservation, malformed records,
+redacted arbitrary field names, exact replay, row/byte/warehouse caps,
+mixed line endings, missing/invalid paths, concurrent committed writer,
+corrupt warehouse refusal and CLI strict/error exit codes.
+
 ### Optional Parquet export (verified locally)
 
 ```sh
@@ -172,6 +225,7 @@ src/lakehouse_observability/
   contracts.py              Contract validation and canonical hashing
   generator.py              Deterministic synthetic CDC fixtures
   pipeline.py               Atomic ingestion and changed-key refresh
+  preview.py                Bounded local dry-run on a read-only snapshot
   schema.py                 Dimensional model and SQL view definitions
   report.py                 Read model, HTML/CSV/JSON, optional Parquet
   cli.py                    Reproducible entry point
@@ -215,5 +269,6 @@ deployment.
 - [Release handoff and QA gates](docs/product_release_gate.md)
 - [Independent QA findings and evidence](docs/qa_release_report.md)
 - [Release manager risk register and go/no-go gates](docs/release_management.md)
+- [PO acceptance for local batch preview](docs/p1_acceptance_note.md)
 
 These documents distinguish shipped capabilities from proposed backlog; the product-ready decision depends on verified acceptance and deployment evidence.

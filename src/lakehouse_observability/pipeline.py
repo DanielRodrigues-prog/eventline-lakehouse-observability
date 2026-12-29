@@ -117,7 +117,13 @@ def ingest_file(conn, path, quality_budget=QUALITY_BUDGET):
     if not 0 <= quality_budget <= 1:
         raise ValueError("quality_budget must be within [0,1]")
     path = Path(path)
-    payload = path.read_bytes()
+    return _ingest_payload(conn, path.name, path.read_bytes(), quality_budget)
+
+
+def _ingest_payload(conn, batch_name, payload, quality_budget=QUALITY_BUDGET):
+    """Shared transaction for file ingest and a bounded preview on a private clone."""
+    if not 0 <= quality_budget <= 1:
+        raise ValueError("quality_budget must be within [0,1]")
     sha = hashlib.sha256(payload).hexdigest()
     started = now()
     start = time.perf_counter()
@@ -129,7 +135,7 @@ def ingest_file(conn, path, quality_budget=QUALITY_BUDGET):
             run_id = conn.execute("""
                 INSERT INTO pipeline_run(batch_name,sha256,started_at,finished_at,status,duration_ms,note)
                 VALUES (?,?,?,?,?,?,?)
-            """, (path.name, sha, started, now(), "skipped",
+            """, (batch_name, sha, started, now(), "skipped",
                   int((time.perf_counter()-start)*1000), f"content already committed as batch {previous['batch_id']}")).lastrowid
             conn.commit()
             return dict(conn.execute("SELECT * FROM pipeline_run WHERE run_id=?", (run_id,)).fetchone())
@@ -137,10 +143,10 @@ def ingest_file(conn, path, quality_budget=QUALITY_BUDGET):
         run_id = conn.execute("""
             INSERT INTO pipeline_run(batch_name,sha256,started_at,finished_at,status)
             VALUES (?,?,?,?,?)
-        """, (path.name, sha, started, started, "ok")).lastrowid
+        """, (batch_name, sha, started, started, "ok")).lastrowid
         batch_id = conn.execute(
             "INSERT INTO batch_manifest(sha256,batch_name,bytes,processed_at,run_id) VALUES (?,?,?,?,?)",
-            (sha, path.name, len(payload), started, run_id)).lastrowid
+            (sha, batch_name, len(payload), started, run_id)).lastrowid
         touched = set()
         max_event_time = None
         for row_no, raw in enumerate(payload.splitlines(keepends=True), 1):
@@ -233,7 +239,7 @@ def ingest_file(conn, path, quality_budget=QUALITY_BUDGET):
         if isinstance(exc, Exception):
             with conn:
                 conn.execute("""INSERT INTO pipeline_run(batch_name,sha256,started_at,finished_at,status,duration_ms,note)
-                    VALUES (?,?,?,?,?,?,?)""", (path.name, sha, started, now(), "failed",
+                    VALUES (?,?,?,?,?,?,?)""", (batch_name, sha, started, now(), "failed",
                                                 int((time.perf_counter()-start)*1000), type(exc).__name__))
         raise
 

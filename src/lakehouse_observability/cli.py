@@ -8,6 +8,7 @@ import sys
 from .generator import generate
 from .pipeline import QUALITY_BUDGET, connect, initialize, ingest_directory, verify
 from .report import build_report, export_parquet
+from .preview import preview_file
 
 
 def _print(obj):
@@ -32,6 +33,11 @@ def main(argv=None):
     ingest.add_argument("--db", required=True)
     ingest.add_argument("--quality-budget", type=float, default=QUALITY_BUDGET)
     ingest.add_argument("--strict", action="store_true", help="exit 2 if a committed batch exceeds budget")
+    preview = sub.add_parser("preview", help="dry-run one bounded JSONL batch without applying it")
+    preview.add_argument("--batch", required=True, help="single JSONL input file")
+    preview.add_argument("--db", required=True, help="existing SQLite warehouse")
+    preview.add_argument("--quality-budget", type=float, default=QUALITY_BUDGET)
+    preview.add_argument("--strict", action="store_true", help="exit 2 on projected quality warning")
     report = sub.add_parser("report", help="generate self-contained HTML, JSON and CSV")
     report.add_argument("--db", required=True)
     report.add_argument("--out", required=True)
@@ -55,6 +61,10 @@ def main(argv=None):
             _print({"runs": runs})
             if args.strict and any(r["status"] == "warning" for r in runs):
                 return 2
+        elif args.command == "preview":
+            result = preview_file(args.db, args.batch, args.quality_budget)
+            _print(result)
+            return 2 if args.strict and result["projected_status"] == "warning" else 0
         elif args.command in ("report", "verify", "export-parquet"):
             if not Path(args.db).is_file():
                 raise ValueError("database does not exist; run ingest first")
