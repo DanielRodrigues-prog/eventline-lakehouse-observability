@@ -61,6 +61,7 @@ function business(){
  const c=$("#channel").value,r=$("#region").value, filtered=data.mart.filter(x=>(c==="all"||x.channel===c)&&(r==="all"||x.region===r));
  const sum=k=>filtered.reduce((s,x)=>s+x[k],0), lines=sum("line_count");
  $("#businessScope").textContent="Revenue and line KPIs: "+(c==="all"?"All channels":c)+" · "+(r==="all"?"All regions":r)+". Fulfillment, category and pipeline cards remain global.";
+ if(!filtered.length){$("#businessCards").innerHTML=card("No matching records","N/A","Choose a different channel or region");lineChart([]);bars("#channels",[]);return;}
  $("#businessCards").innerHTML=card("Booked revenue",money(sum("booked_revenue_cents")),"Gross less discounts · paid/shipped/delivered")+card("Order lines",count(lines),"Current version, not event count")+card("Delivered lines",pct(sum("fulfilled_lines"),lines),count(sum("fulfilled_lines"))+" delivered")+card("Cancellation rate",pct(sum("cancelled_lines"),lines),count(sum("cancelled_lines"))+" cancelled");
  lineChart(aggregate(filtered,"date_key","booked_revenue_cents").sort((a,b)=>a[0].localeCompare(b[0])));
  bars("#channels",aggregate(filtered,"channel","booked_revenue_cents"),money);

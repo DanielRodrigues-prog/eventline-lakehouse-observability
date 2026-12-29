@@ -27,14 +27,19 @@ async function run(){
    assert.equal(await get(page,'dailyChart').locator('svg').count(),1);
    await get(page,'channel').selectOption('all');
    assert.equal(await get(page,'businessCards').innerText(),before);
-   assert.match(await get(page,'incidentQueue').innerText(),/REVIEW|No actionable runs/);
+   assert.match(await get(page,'incidentQueue').innerText(),/REVIEW.*04_corrections_and_faults/s);
+   assert.match(await get(page,'incidentQueue').innerText(),/quarantine rate .*budget 2\.00%/i);
+   assert.match(await get(page,'incidentQueue').innerText(),/invalid|missing|unknown|conflict|out_of_range/i);
+   await get(page,'runFilter').selectOption('action');
+   assert.equal(await get(page,'runRows').locator('tr').count(),1);
+   assert.match(await get(page,'runRows').innerText(),/warning/i);
    await get(page,'runFilter').selectOption('skipped');
    assert.equal(await get(page,'runRows').locator('tr').count(),4);
    assert.doesNotMatch(await get(page,'runRows').innerText(),/warning/i);
    await get(page,'runFilter').selectOption('all');
    await page.getByLabel('Region').focus();
    assert.equal(await page.getByLabel('Region').evaluate(el=>el===document.activeElement),true);
-  for (const width of [1440,768,390]) {
+  for (const width of [1440,768,390,360]) {
    await page.setViewportSize({width,height:844});
    const scroll=await page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
    console.log(product,width,scroll);
