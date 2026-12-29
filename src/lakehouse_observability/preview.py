@@ -14,13 +14,14 @@ import time
 
 from .contracts import REQUIRED
 from .pipeline import (
-    METRIC_NAMES, QUALITY_BUDGET, _ingest_payload, connect, consistent_read, verify,
+    METRIC_NAMES, QUALITY_BUDGET, _ingest_payload, connect, consistent_read, initialize, verify,
 )
 
 MAX_BATCH_BYTES = 8 * 1024 * 1024
 MAX_BATCH_ROWS = 5_000
 MAX_WAREHOUSE_BYTES = 128 * 1024 * 1024
 BACKUP_TIMEOUT_SECONDS = 30
+PROCESS_TIMEOUT_SECONDS = 45
 _RECORD_END = re.compile(rb"\r\n|\r|\n")
 _KNOWN_REASONS = {
     "invalid_utf8", "invalid_json", "payload_not_object",
@@ -90,6 +91,21 @@ def _copy_snapshot(source, clone):
         source.backup(clone, pages=128, progress=progress, sleep=0.05)
 
 
+def _approved_schema(clone):
+    """Fail closed on foreign or altered SQL definitions before executing their views.
+
+    Preview is supported for the current Eventline warehouse schema, not arbitrary
+    SQLite databases. Comparing actual SQL definitions also rejects added triggers.
+    """
+    query = "SELECT type,name,sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type,name"
+    with closing(sqlite3.connect(":memory:")) as reference:
+        initialize(reference)
+        expected=[tuple(r) for r in reference.execute(query)]
+    actual=[tuple(r) for r in clone.execute(query)]
+    if actual != expected:
+        raise ValueError("preview refused: unexpected warehouse schema; use a current Eventline warehouse")
+
+
 def _summary(clone):
     return {
         "bronze_deliveries": clone.execute("SELECT COUNT(*) FROM bronze_delivery").fetchone()[0],
@@ -144,32 +160,49 @@ def preview_file(db, batch, quality_budget=QUALITY_BUDGET):
         clone.execute("PRAGMA foreign_keys=ON")
         # Large queries and temporary SQL structures should not spill raw source data to disk.
         clone.execute("PRAGMA temp_store=MEMORY")
+        clone.execute("PRAGMA trusted_schema=OFF")
         _copy_snapshot(source, clone)
-        prior_issues = verify(clone)
-        if prior_issues:
-            raise ValueError("preview refused: warehouse reconciliation failed; run verify")
-        before = _summary(clone)
-        # A fixed synthetic batch label avoids exposing a user-supplied filename.
-        run = _ingest_payload(clone, "preview.jsonl", payload, quality_budget)
-        if verify(clone):
-            raise RuntimeError("preview simulation reconciliation failed; nothing applied")
-        metrics = {key: run[key] for key in METRIC_NAMES}
-        skipped = run["status"] == "skipped"
-        return {
-            "mode": "preview",
-            "source_write_performed": False,
-            "projected_status": run["status"],
-            "exact_replay": skipped,
-            "input_sha256": sha256(payload).hexdigest(),
-            "input_bytes": len(payload),
-            "input_rows": input_rows,
-            "quality_budget": quality_budget,
-            "projected_quarantine_rate": (
-                None if skipped else metrics["quarantined"] / metrics["read_rows"]
-            ),
-            "projected_metrics": metrics,
-            "quarantine_reason_rows": _reason_rows(clone, run["run_id"]),
-            "snapshot_before": before,
-            "projection_after": _summary(clone),
-            "projection_reconciliation_passed": True,
-        }
+        # Backup progress is already time-bounded; independently bound all SQL
+        # work on the clone (verification, simulation and projected reads).
+        deadline=time.monotonic()+PROCESS_TIMEOUT_SECONDS
+        clone.set_progress_handler(lambda: int(time.monotonic()>deadline),1000)
+        try:
+            _approved_schema(clone)
+            prior_issues = verify(clone)
+            if prior_issues:
+                raise ValueError("preview refused: warehouse reconciliation failed; run verify")
+            before = _summary(clone)
+            # A fixed synthetic batch label avoids exposing a user-supplied filename.
+            run = _ingest_payload(clone, "preview.jsonl", payload, quality_budget)
+            if verify(clone):
+                raise RuntimeError("preview simulation reconciliation failed; nothing applied")
+            metrics = {key: run[key] for key in METRIC_NAMES}
+            skipped = run["status"] == "skipped"
+            result = {
+                "mode": "preview",
+                "source_write_performed": False,
+                "projected_status": run["status"],
+                "exact_replay": skipped,
+                "input_sha256": sha256(payload).hexdigest(),
+                "input_bytes": len(payload),
+                "input_rows": input_rows,
+                "quality_budget": quality_budget,
+                "projected_quarantine_rate": (
+                    None if skipped else metrics["quarantined"] / metrics["read_rows"]
+                ),
+                "projected_metrics": metrics,
+                "quarantine_reason_rows": _reason_rows(clone, run["run_id"]),
+                "snapshot_before": before,
+                "projection_after": _summary(clone),
+                "projection_reconciliation_passed": True,
+            }
+            if time.monotonic()>deadline:
+                raise RuntimeError("preview processing deadline exceeded; nothing applied")
+            return result
+        except sqlite3.Error:
+            if time.monotonic()>deadline:
+                raise RuntimeError("preview processing deadline exceeded; nothing applied") from None
+            # Don't echo arbitrary database object names and definitions to stdout/stderr.
+            raise sqlite3.DatabaseError("preview could not read or reconcile the warehouse") from None
+        finally:
+            clone.set_progress_handler(None,0)

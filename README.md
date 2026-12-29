@@ -145,7 +145,7 @@ than echoed. No raw payload, event identifier, filename, credential or source
 record is included in the JSON output.
 
 - Fixed safety limits: a regular, nonempty `.jsonl` file up to **8 MiB and
-  5,000 physical rows**, and a warehouse snapshot up to **128 MiB**. Missing,
+  5,000 physical rows**, and a warehouse snapshot up to **128 MiB**. The current Eventline schema must match exactly (including views/triggers); backup is limited to 30 seconds and SQL clone processing to 45 seconds. Missing,
   special, oversized or non-warehouse inputs fail without creating anything.
 - `--quality-budget` defaults to 0.02. Warning projections exit 0 by default,
   or 2 with `--strict`. Input/reconciliation errors exit 1. Preview never
@@ -268,7 +268,9 @@ deployment.
 - [Portfolio product strategy](docs/product_suite_strategy.md)
 - [Release handoff and QA gates](docs/product_release_gate.md)
 - [Independent QA findings and evidence](docs/qa_release_report.md)
+- [Independent QA follow-up on local workflows](docs/qa_release_followup.md)
 - [Release manager risk register and go/no-go gates](docs/release_management.md)
+- [v0.3 release manager checkpoint](docs/release_manager_v03.md)
 - [PO acceptance for local batch preview](docs/p1_acceptance_note.md)
 
 These documents distinguish shipped capabilities from proposed backlog; the product-ready decision depends on verified acceptance and deployment evidence.
