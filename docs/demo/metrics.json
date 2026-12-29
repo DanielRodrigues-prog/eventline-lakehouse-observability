@@ -91,8 +91,8 @@
       "run_id": 1,
       "batch_name": "01_initial.jsonl",
       "sha256": "3e11caf83f21b4573f2560359ef8c2bc8f8d9d76200e40a922575181b4ab639d",
-      "started_at": "2026-12-29T00:00:10.687+00:00",
-      "finished_at": "2026-12-29T00:00:11.176+00:00",
+      "started_at": "2026-12-29T00:47:33.003+00:00",
+      "finished_at": "2026-12-29T00:47:33.687+00:00",
       "status": "ok",
       "read_rows": 6000,
       "inserted_versions": 6000,
@@ -104,15 +104,16 @@
       "quarantined": 0,
       "mart_groups_rebuilt": 431,
       "max_event_time": "2026-01-30T23:47:37Z",
-      "duration_ms": 488,
-      "note": "quarantine rate 0.00%; budget 2.00%"
+      "duration_ms": 683,
+      "note": "quarantine rate 0.00%; budget 2.00%",
+      "quality_reasons": {}
     },
     {
       "run_id": 2,
       "batch_name": "02_updates.jsonl",
       "sha256": "1d071dfcfb02067e49167cdaccb6cc5f8a6289d267dc088a64a5701fda30c706",
-      "started_at": "2026-12-29T00:00:11.190+00:00",
-      "finished_at": "2026-12-29T00:00:11.682+00:00",
+      "started_at": "2026-12-29T00:47:33.714+00:00",
+      "finished_at": "2026-12-29T00:47:34.208+00:00",
       "status": "ok",
       "read_rows": 5623,
       "inserted_versions": 5623,
@@ -124,15 +125,16 @@
       "quarantined": 0,
       "mart_groups_rebuilt": 431,
       "max_event_time": "2026-01-31T19:33:06Z",
-      "duration_ms": 491,
-      "note": "quarantine rate 0.00%; budget 2.00%"
+      "duration_ms": 494,
+      "note": "quarantine rate 0.00%; budget 2.00%",
+      "quality_reasons": {}
     },
     {
       "run_id": 3,
       "batch_name": "03_late_and_retry.jsonl",
       "sha256": "2b57b4727b08b87e25537eb1eb3fcac34796b0a229d43c584b7741683a821984",
-      "started_at": "2026-12-29T00:00:11.696+00:00",
-      "finished_at": "2026-12-29T00:00:12.174+00:00",
+      "started_at": "2026-12-29T00:47:34.227+00:00",
+      "finished_at": "2026-12-29T00:47:34.765+00:00",
       "status": "ok",
       "read_rows": 5732,
       "inserted_versions": 5187,
@@ -144,15 +146,16 @@
       "quarantined": 0,
       "mart_groups_rebuilt": 430,
       "max_event_time": "2026-02-05T20:52:12Z",
-      "duration_ms": 478,
-      "note": "quarantine rate 0.00%; budget 2.00%"
+      "duration_ms": 537,
+      "note": "quarantine rate 0.00%; budget 2.00%",
+      "quality_reasons": {}
     },
     {
       "run_id": 4,
       "batch_name": "04_corrections_and_faults.jsonl",
       "sha256": "c7ae9d2e1d4db82c0ed89b02fee8b1a11c493dc70b10e9057e66b36236997570",
-      "started_at": "2026-12-29T00:00:12.188+00:00",
-      "finished_at": "2026-12-29T00:00:12.235+00:00",
+      "started_at": "2026-12-29T00:47:34.795+00:00",
+      "finished_at": "2026-12-29T00:47:34.862+00:00",
       "status": "warning",
       "read_rows": 571,
       "inserted_versions": 228,
@@ -164,15 +167,35 @@
       "quarantined": 197,
       "mart_groups_rebuilt": 255,
       "max_event_time": "2026-02-06T13:52:12Z",
-      "duration_ms": 47,
-      "note": "quarantine rate 34.50%; budget 2.00%"
+      "duration_ms": 67,
+      "note": "quarantine rate 34.50%; budget 2.00%",
+      "quality_reasons": {
+        "event_id_payload_conflict": 75,
+        "source_version_payload_conflict": 61,
+        "out_of_range:quantity": 59,
+        "discount_exceeds_line_gross": 59,
+        "missing:channel": 1,
+        "missing:customer_id": 1,
+        "missing:discount_cents": 1,
+        "missing:event_time": 1,
+        "missing:line_id": 1,
+        "missing:order_created_at": 1,
+        "missing:order_id": 1,
+        "missing:product_id": 1,
+        "missing:quantity": 1,
+        "missing:region": 1,
+        "missing:source_version": 1,
+        "missing:status": 1,
+        "missing:unit_price_cents": 1,
+        "invalid_json": 1
+      }
     },
     {
       "run_id": 5,
       "batch_name": "01_initial.jsonl",
       "sha256": "3e11caf83f21b4573f2560359ef8c2bc8f8d9d76200e40a922575181b4ab639d",
-      "started_at": "2026-12-29T00:00:12.240+00:00",
-      "finished_at": "2026-12-29T00:00:12.240+00:00",
+      "started_at": "2026-12-29T00:47:34.872+00:00",
+      "finished_at": "2026-12-29T00:47:34.872+00:00",
       "status": "skipped",
       "read_rows": 0,
       "inserted_versions": 0,
@@ -185,14 +208,15 @@
       "mart_groups_rebuilt": 0,
       "max_event_time": null,
       "duration_ms": 0,
-      "note": "content already committed as batch 1"
+      "note": "content already committed as batch 1",
+      "quality_reasons": {}
     },
     {
       "run_id": 6,
       "batch_name": "02_updates.jsonl",
       "sha256": "1d071dfcfb02067e49167cdaccb6cc5f8a6289d267dc088a64a5701fda30c706",
-      "started_at": "2026-12-29T00:00:12.241+00:00",
-      "finished_at": "2026-12-29T00:00:12.241+00:00",
+      "started_at": "2026-12-29T00:47:34.875+00:00",
+      "finished_at": "2026-12-29T00:47:34.875+00:00",
       "status": "skipped",
       "read_rows": 0,
       "inserted_versions": 0,
@@ -205,14 +229,15 @@
       "mart_groups_rebuilt": 0,
       "max_event_time": null,
       "duration_ms": 0,
-      "note": "content already committed as batch 2"
+      "note": "content already committed as batch 2",
+      "quality_reasons": {}
     },
     {
       "run_id": 7,
       "batch_name": "03_late_and_retry.jsonl",
       "sha256": "2b57b4727b08b87e25537eb1eb3fcac34796b0a229d43c584b7741683a821984",
-      "started_at": "2026-12-29T00:00:12.243+00:00",
-      "finished_at": "2026-12-29T00:00:12.243+00:00",
+      "started_at": "2026-12-29T00:47:34.881+00:00",
+      "finished_at": "2026-12-29T00:47:34.881+00:00",
       "status": "skipped",
       "read_rows": 0,
       "inserted_versions": 0,
@@ -225,14 +250,15 @@
       "mart_groups_rebuilt": 0,
       "max_event_time": null,
       "duration_ms": 0,
-      "note": "content already committed as batch 3"
+      "note": "content already committed as batch 3",
+      "quality_reasons": {}
     },
     {
       "run_id": 8,
       "batch_name": "04_corrections_and_faults.jsonl",
       "sha256": "c7ae9d2e1d4db82c0ed89b02fee8b1a11c493dc70b10e9057e66b36236997570",
-      "started_at": "2026-12-29T00:00:12.244+00:00",
-      "finished_at": "2026-12-29T00:00:12.244+00:00",
+      "started_at": "2026-12-29T00:47:34.885+00:00",
+      "finished_at": "2026-12-29T00:47:34.885+00:00",
       "status": "skipped",
       "read_rows": 0,
       "inserted_versions": 0,
@@ -245,7 +271,8 @@
       "mart_groups_rebuilt": 0,
       "max_event_time": null,
       "duration_ms": 0,
-      "note": "content already committed as batch 4"
+      "note": "content already committed as batch 4",
+      "quality_reasons": {}
     }
   ],
   "mart": [

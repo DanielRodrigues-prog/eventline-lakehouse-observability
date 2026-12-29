@@ -14,6 +14,8 @@ def generate(directory, lines=6000, seed=42):
         raise ValueError("generate at least 20 order lines")
     rng = Random(seed)
     directory = Path(directory)
+    if directory.exists() and any(directory.iterdir()):
+        raise ValueError("generator requires a new empty directory; no source files are overwritten")
     directory.mkdir(parents=True, exist_ok=True)
     waves = [[], [], [], []]
     earliest = datetime(2026, 1, 1, tzinfo=timezone.utc)
@@ -82,7 +84,7 @@ def generate(directory, lines=6000, seed=42):
     for ix, records in enumerate(waves, 1):
         rng.shuffle(records)
         target = directory / f"{ix:02d}_{('initial','updates','late_and_retry','corrections_and_faults')[ix-1]}.jsonl"
-        with target.open("w", encoding="utf-8", newline="\n") as f:
+        with target.open("x", encoding="utf-8", newline="\n") as f:
             for event in records:
                 f.write((event if isinstance(event,str) else canonical_json(event))+"\n")
         summaries.append((target.name, len(records)))

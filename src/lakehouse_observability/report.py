@@ -4,7 +4,7 @@ from pathlib import Path
 import csv
 import json
 
-from .pipeline import verify
+from .pipeline import verify, consistent_read
 
 
 def rows(conn, sql):
@@ -12,6 +12,11 @@ def rows(conn, sql):
 
 
 def snapshot(conn):
+    with consistent_read(conn):
+        return _snapshot(conn)
+
+
+def _snapshot(conn):
     counts = {key: conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] for key, table in
               (("bronze_deliveries", "bronze_delivery"), ("silver_versions", "silver_version"),
                ("quarantined", "quarantine"), ("current_lines", "fact_order_line"),
@@ -29,9 +34,16 @@ def snapshot(conn):
       FROM fact_order_line
     """).fetchone())
     reasons = Counter()
-    for row in conn.execute("SELECT reasons_json FROM quarantine"):
-        reasons.update(json.loads(row[0]))
+    reasons_by_run = {}
+    for row in conn.execute("""SELECT m.run_id,q.reasons_json
+                               FROM quarantine q JOIN bronze_delivery b USING(bronze_id)
+                               JOIN batch_manifest m USING(batch_id)"""):
+        labels = json.loads(row["reasons_json"])
+        reasons.update(labels)
+        reasons_by_run.setdefault(row["run_id"],Counter()).update(labels)
     runs = rows(conn, "SELECT * FROM pipeline_run ORDER BY run_id")
+    for run in runs:
+        run["quality_reasons"] = dict(reasons_by_run.get(run["run_id"],Counter()).most_common())
     marts = rows(conn, "SELECT * FROM mart_daily_channel_region ORDER BY date_key,channel,region")
     statuses = rows(conn, "SELECT status,COUNT(*) AS lines FROM fact_order_line GROUP BY status ORDER BY lines DESC")
     category = rows(conn, """
@@ -62,6 +74,11 @@ def write_csv(conn, path, query):
 
 
 def build_report(conn, out):
+    with consistent_read(conn):
+        return _build_report(conn, out)
+
+
+def _build_report(conn, out):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     data = snapshot(conn)
@@ -77,6 +94,14 @@ def build_report(conn, out):
 
 def export_parquet(conn, directory):
     """Optional interoperable snapshots for Spark/Databricks; no Delta transaction log."""
+    with consistent_read(conn):
+        return _export_parquet(conn, directory)
+
+
+def _export_parquet(conn, directory):
+    problems=verify(conn)
+    if problems:
+        raise ValueError("Parquet export refused: warehouse reconciliation failed: "+", ".join(problems))
     try:
         import pyarrow as pa
         import pyarrow.parquet as pq

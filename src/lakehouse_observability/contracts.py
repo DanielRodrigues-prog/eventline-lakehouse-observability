@@ -83,4 +83,9 @@ def parse_json(line):
         return result
     def bad_constant(value):
         raise ValueError("nonfinite_json_constant")
-    return json.loads(line, object_pairs_hook=pairs, parse_constant=bad_constant)
+    value = json.loads(line, object_pairs_hook=pairs, parse_constant=bad_constant)
+    # A JSON parser can accept escaped lone surrogates or exponent overflow
+    # (1e999 -> infinity). Neither can be represented as our strict canonical
+    # UTF-8 JSON. Reject before SQLite/ODBC or hashing can abort a micro-batch.
+    canonical_json(value).encode("utf-8")
+    return value

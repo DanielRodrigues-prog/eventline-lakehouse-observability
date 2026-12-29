@@ -99,8 +99,7 @@ python -m lakehouse_observability report --db warehouse.sqlite --out report
 
 Put new JSONL batches in the source directory to simulate incremental source
 delivery. Files are processed in lexical order; content identity is independent
-of file name. The demo prevents accidentally replacing a pre-existing warehouse:
-choose a new workspace for a clean rerun.
+of file name. The generator and demo require a fresh, empty directory; prior source files and warehouses are never overwritten. The report and verification use a consistent read-only snapshot.
 
 The default quarantine budget is 2% per committed file. The intentionally
 corrupted final synthetic batch exceeds it and receives a warning, while valid
@@ -208,3 +207,12 @@ the design decisions before presenting it. See [engineering decisions and
 limitations](docs/engineering_decisions.md). This prototype uses a single local
 writer and bounded micro-batches; it does not claim a distributed streaming
 deployment.
+
+## Product management & release quality
+
+- [Product requirements and acceptance criteria](docs/product_requirements.md)
+- [Portfolio product strategy](docs/product_suite_strategy.md)
+- [Release handoff and QA gates](docs/product_release_gate.md)
+- [Independent QA findings and evidence](docs/qa_release_report.md)
+
+These documents distinguish shipped capabilities from proposed backlog; the product-ready decision depends on verified acceptance and deployment evidence.

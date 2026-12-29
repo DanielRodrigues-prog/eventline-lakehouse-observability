@@ -1,6 +1,7 @@
 """Atomic content-addressed micro-batches with versioned CDC and incremental marts."""
 from __future__ import annotations
 from datetime import datetime, timezone
+from contextlib import contextmanager
 import hashlib
 import json
 from pathlib import Path
@@ -21,15 +22,38 @@ def now():
     return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
 
 
-def connect(path):
+def connect(path, *, readonly=False):
     path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(path, timeout=30)
+    if readonly:
+        conn = sqlite3.connect(path.resolve().as_uri()+"?mode=ro", uri=True, timeout=30)
+    else:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        conn = sqlite3.connect(path, timeout=30)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys=ON")
-    conn.execute("PRAGMA journal_mode=WAL")
+    if not readonly:
+        conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA busy_timeout=30000")
     return conn
+
+
+@contextmanager
+def consistent_read(conn):
+    """Keep multi-query reconciliation/exports on the same SQLite read snapshot.
+
+    Reuse an existing caller transaction; never commit or roll back its work.
+    """
+    if conn.in_transaction:
+        yield
+        return
+    conn.execute("BEGIN")
+    try:
+        yield
+    except BaseException:
+        conn.rollback()
+        raise
+    else:
+        conn.commit()
 
 
 def initialize(conn):
@@ -223,6 +247,11 @@ def ingest_directory(conn, incoming, quality_budget=QUALITY_BUDGET):
 
 def verify(conn):
     """Read-only full reconciliation of key data and accounting invariants."""
+    with consistent_read(conn):
+        return _verify_snapshot(conn)
+
+
+def _verify_snapshot(conn):
     problems = []
     def assert_empty(name, sql):
         if conn.execute(sql).fetchone() is not None:
@@ -257,10 +286,84 @@ def verify(conn):
           r.inserted_versions+r.exact_duplicates+r.semantic_duplicates+r.quarantined
         OR SUM(CASE WHEN b.disposition='stale' THEN 1 ELSE 0 END)<>r.stale_versions
         OR SUM(CASE WHEN b.disposition='quarantined' THEN 1 ELSE 0 END)<>r.quarantined
+        OR SUM(CASE WHEN b.disposition='duplicate' THEN 1 ELSE 0 END)<>r.exact_duplicates+r.semantic_duplicates
+        OR SUM(CASE WHEN b.disposition IN ('applied','stale') THEN 1 ELSE 0 END)<>r.inserted_versions
     """)
     assert_empty("silver version source mismatch", """
         SELECT v.line_id FROM silver_version v JOIN bronze_delivery b USING(bronze_id)
         WHERE b.disposition NOT IN ('applied','stale') OR b.event_id<>v.event_id
     """)
     assert_empty("lineage missing", "SELECT line_id FROM fact_order_line EXCEPT SELECT line_id FROM v_lineage")
+    assert_empty("manifest run linkage mismatch", """
+        SELECT m.batch_id FROM batch_manifest m JOIN pipeline_run r USING(run_id)
+        WHERE m.sha256<>r.sha256 OR m.batch_name<>r.batch_name OR r.status NOT IN ('ok','warning')
+        UNION ALL SELECT r.run_id FROM pipeline_run r LEFT JOIN batch_manifest m USING(run_id)
+        WHERE r.status IN ('ok','warning') AND m.batch_id IS NULL
+    """)
+    assert_empty("accepted delivery is missing a silver version", """
+        SELECT b.bronze_id FROM bronze_delivery b LEFT JOIN silver_version v USING(bronze_id)
+        WHERE (b.disposition IN ('applied','stale'))<>(v.bronze_id IS NOT NULL)
+    """)
+    assert_empty("registry source mismatch", """
+        SELECT r.event_id FROM event_registry r LEFT JOIN bronze_delivery b USING(bronze_id)
+        WHERE b.bronze_id IS NULL OR b.event_id IS NOT r.event_id OR b.disposition='quarantined'
+        UNION ALL
+        SELECT b.event_id FROM bronze_delivery b LEFT JOIN event_registry r USING(event_id)
+        WHERE b.disposition<>'quarantined' AND r.event_id IS NULL
+    """)
+    assert_empty("version registry link mismatch", """
+        SELECT v.event_id FROM silver_version v LEFT JOIN event_registry r USING(event_id)
+        WHERE r.event_id IS NULL OR r.bronze_id<>v.bronze_id
+    """)
+    # Recompute batch content hashes from preserved delivery bytes in exact
+    # source order. Never rely on business totals alone to verify source lineage.
+    source_mismatch = False
+    for m in conn.execute("SELECT batch_id,sha256,bytes FROM batch_manifest"):
+        h=hashlib.sha256()
+        total=0
+        for expected,row in enumerate(conn.execute(
+            "SELECT line_number,raw_bytes,raw_json FROM bronze_delivery WHERE batch_id=? ORDER BY line_number",
+            (m["batch_id"],)), 1):
+            raw=row["raw_bytes"]
+            if not isinstance(raw, bytes):
+                source_mismatch=True
+                continue
+            if row["line_number"]!=expected or row["raw_json"]!=raw.decode("utf-8",errors="replace"):
+                source_mismatch=True
+            h.update(raw)
+            total+=len(raw)
+        if total!=m["bytes"] or h.hexdigest()!=m["sha256"]:
+            source_mismatch=True
+    if source_mismatch:
+        problems.append("manifest/raw delivery integrity mismatch")
+
+    # Reconcile accepted/duplicate source payloads with registry hashes and
+    # Silver materialization. This detects coordinated Silver+Gold changes
+    # even when those layers still agree with one another.
+    payload_mismatch=False
+    for row in conn.execute("""
+        SELECT b.raw_bytes,b.event_id,b.disposition,r.payload_hash AS registry_hash,
+               v.line_id,v.source_version,v.payload_hash AS silver_hash,
+               v.order_id,v.customer_id,v.product_id,v.event_time,v.order_created_at,
+               v.channel,v.region,v.status,v.quantity,v.unit_price_cents,v.discount_cents
+        FROM bronze_delivery b LEFT JOIN event_registry r USING(event_id)
+        LEFT JOIN silver_version v USING(bronze_id)
+        WHERE b.disposition<>'quarantined'
+    """):
+        try:
+            event=parse_json(row["raw_bytes"].decode("utf-8"))
+            if validate(event) or event["event_id"]!=row["event_id"] or digest(event)!=row["registry_hash"]:
+                payload_mismatch=True
+                continue
+            if row["disposition"] in ("applied","stale"):
+                expected_hash=digest({k: v for k,v in event.items() if k!="event_id"})
+                fields=("line_id","source_version","order_id","customer_id","product_id",
+                        "event_time","order_created_at","channel","region","status","quantity",
+                        "unit_price_cents","discount_cents")
+                if row["silver_hash"]!=expected_hash or any(row[k]!=event[k] for k in fields):
+                    payload_mismatch=True
+        except (ValueError,TypeError,AttributeError,KeyError,RecursionError):
+            payload_mismatch=True
+    if payload_mismatch:
+        problems.append("source payload/registry/silver mismatch")
     return problems

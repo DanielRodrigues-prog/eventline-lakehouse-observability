@@ -53,3 +53,13 @@ test('embedded JSON cannot terminate the script with a batch name', () => {
   assert.equal((html.match(/<\/script>/gi)||[]).length,1);
   assert.doesNotMatch(script, /\/\*__REPORT_DATA__\*\//);
 });
+
+test('incident queue and status filter expose actionable runs', () => {
+  const e = mount();
+  assert.match(e['#incidentQueue'].innerHTML, /REVIEW|No actionable runs/);
+  e['#runFilter'].value = 'skipped';
+  e['#runFilter'].listeners.change();
+  assert.match(e['#runRows'].innerHTML, /skipped/);
+  assert.doesNotMatch(e['#runRows'].innerHTML, /pill warning/);
+  assert.match(e['#runScope'].textContent, /of .*run attempts/);
+});

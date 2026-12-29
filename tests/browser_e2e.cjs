@@ -27,6 +27,11 @@ async function run(){
    assert.equal(await get(page,'dailyChart').locator('svg').count(),1);
    await get(page,'channel').selectOption('all');
    assert.equal(await get(page,'businessCards').innerText(),before);
+   assert.match(await get(page,'incidentQueue').innerText(),/REVIEW|No actionable runs/);
+   await get(page,'runFilter').selectOption('skipped');
+   assert.equal(await get(page,'runRows').locator('tr').count(),4);
+   assert.doesNotMatch(await get(page,'runRows').innerText(),/warning/i);
+   await get(page,'runFilter').selectOption('all');
    await page.getByLabel('Region').focus();
    assert.equal(await page.getByLabel('Region').evaluate(el=>el===document.activeElement),true);
   for (const width of [1440,768,390]) {

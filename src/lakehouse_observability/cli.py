@@ -58,9 +58,11 @@ def main(argv=None):
         elif args.command in ("report", "verify", "export-parquet"):
             if not Path(args.db).is_file():
                 raise ValueError("database does not exist; run ingest first")
-            conn = connect(args.db)
+            conn = connect(args.db, readonly=True)
             if args.command == "report":
-                _print(build_report(conn, args.out))
+                summary = build_report(conn, args.out)
+                _print(summary)
+                return int(not summary["reconciliation_passed"])
             elif args.command == "export-parquet":
                 _print({"exports": export_parquet(conn, args.out)})
             else:
@@ -69,8 +71,8 @@ def main(argv=None):
                 return int(bool(problems))
         elif args.command == "demo":
             workspace = Path(args.workspace)
-            if (workspace/"lakehouse.sqlite").exists():
-                raise ValueError("demo workspace already contains a warehouse; choose a new path (no automatic deletion)")
+            if workspace.exists() and any(workspace.iterdir()):
+                raise ValueError("demo requires a new empty workspace; no automatic deletion or mixing with existing data")
             incoming = workspace/"incoming"
             generated = generate(incoming, args.lines, args.seed)
             conn = _open(workspace/"lakehouse.sqlite")
