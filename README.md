@@ -255,7 +255,7 @@ Curated business output: [daily_mart.csv](docs/demo/daily_mart.csv).
 
 Every customer, product, order and commercial amount here is generated. No
 confidential employer data, customer information, production access or actual
-financial impact is represented. This is an **AI-assisted portfolio project**:
+financial impact is represented. This is a **portfolio project**:
 review the implementation, rerun the demonstrations and be prepared to explain
 the design decisions before presenting it. See [engineering decisions and
 limitations](docs/engineering_decisions.md). This prototype uses a single local

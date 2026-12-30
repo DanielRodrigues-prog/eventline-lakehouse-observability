@@ -25,5 +25,5 @@ exportador opcional Parquet foi testado, e o guia do Databricks mostra como
 portar os conceitos; Spark/Delta não foi executado nem se afirma experiência
 real de implantação com essa demonstração.
 
-Projeto desenvolvido com assistência de IA; revise o código, reproduza os
+Projeto de portfólio de engenharia de dados; revise o código, reproduza os
 testes e explique as decisões antes de apresentá-lo em entrevista.
